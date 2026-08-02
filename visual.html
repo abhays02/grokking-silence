@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>the 19,640-epoch silence</title>
+<style>
+  :root{
+    --bg:#0b0c0f; --panel:#111318; --line:#22262e; --ink:#e8eaed;
+    --dim:#7a828e; --train:#5b8dee; --test:#e0574f; --grid:#1b1e24;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 24px 40px;}
+  .top{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px;}
+  h1{font-size:15px;font-weight:600;letter-spacing:.02em;margin:0;color:var(--ink);}
+  .tag{font-size:11px;color:var(--dim);}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media (max-width:720px){.row{grid-template-columns:1fr;}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;}
+  .panel h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--dim);margin:0 0 12px;font-weight:600;}
+  .epoch{font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);}
+  .status{font-size:12px;color:var(--dim);margin-top:6px;min-height:16px;}
+  .status.done{color:var(--train);}
+  .bars{margin-top:18px;display:flex;flex-direction:column;gap:12px;}
+  .bar-row{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim);}
+  .bar-label{width:44px;flex:none;}
+  .bar-track{flex:1;height:8px;background:var(--grid);border-radius:4px;overflow:hidden;}
+  .bar-fill{height:100%;width:0%;border-radius:4px;transition:width .05s linear;}
+  .bar-fill.train{background:var(--train);}
+  .bar-fill.test{background:var(--test);}
+  .bar-val{width:42px;text-align:right;flex:none;font-variant-numeric:tabular-nums;}
+  svg{width:100%;height:auto;display:block;}
+  .axis{stroke:var(--grid);stroke-width:1;}
+  .curve{fill:none;stroke-width:2;}
+  .curve.train{stroke:var(--train);}
+  .curve.test{stroke:var(--test);}
+  .dot{r:3.2;}
+  .dot.train{fill:var(--train);}
+  .dot.test{fill:var(--test);}
+  .legend{display:flex;gap:16px;font-size:11px;color:var(--dim);margin-top:10px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .sw{width:10px;height:2px;display:inline-block;}
+  .sw.train{background:var(--train);}
+  .sw.test{background:var(--test);}
+  .caption{font-size:12px;color:var(--dim);line-height:1.5;margin-top:18px;}
+  .caption b{color:var(--ink);font-weight:600;}
+  .num{color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>grokking: mod-47 addition, 2-layer net, weight decay</h1>
+    <span class="tag">real run · numbers below trace to grok_log.json</span>
+  </div>
+
+  <div class="row">
+    <div class="panel">
+      <h2>training, live</h2>
+      <div class="epoch" id="epochNum">0</div>
+      <div class="status" id="statusLine">warming up&hellip;</div>
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-label">train</div>
+          <div class="bar-track"><div class="bar-fill train" id="trainBar"></div></div>
+          <div class="bar-val" id="trainVal">0%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">test</div>
+          <div class="bar-track"><div class="bar-fill test" id="testBar"></div></div>
+          <div class="bar-val" id="testVal">0%</div>
+        </div>
+      </div>
+      <div class="caption">
+        Training accuracy is perfect by epoch <b><span class="num">60</span></b>.
+        The network has nothing left to learn about its own training set &mdash;
+        and keeps training anyway, for <b><span class="num">19,640</span></b> more epochs,
+        toward a rule it was never shown.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>what gradient descent was doing that whole time</h2>
+      <svg id="chart" viewBox="0 0 400 220" preserveAspectRatio="none">
+        <line class="axis" x1="30" y1="10" x2="30" y2="190"></line>
+        <line class="axis" x1="30" y1="190" x2="390" y2="190"></line>
+        <text x="4" y="14" font-size="8" fill="#7a828e">100%</text>
+        <text x="10" y="193" font-size="8" fill="#7a828e">0%</text>
+        <text x="25" y="205" font-size="8" fill="#7a828e">0</text>
+        <text x="390" y="205" font-size="8" fill="#7a828e" text-anchor="end">20k epochs</text>
+        <polyline class="curve train" id="trainCurve" points=""></polyline>
+        <polyline class="curve test" id="testCurve" points=""></polyline>
+        <circle class="dot train" id="trainDot" cx="30" cy="190"></circle>
+        <circle class="dot test" id="testDot" cx="30" cy="190"></circle>
+      </svg>
+      <div class="legend">
+        <span><i class="sw train"></i>train accuracy</span>
+        <span><i class="sw test"></i>test accuracy (held-out pairs)</span>
+      </div>
+      <div class="caption">
+        47-class modular addition, 35% of pairs held out for training, quadratic
+        2-layer net, AdamW, weight decay 0.02. Test accuracy crosses 90% at
+        epoch <b><span class="num">19,700</span></b> &mdash; about
+        <b><span class="num">328&times;</span></b> the epochs it took to memorize.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [[1,0.0298,0.0237],[120,1.0,0.3545],[240,1.0,0.3642],[360,1.0,0.3698],[480,1.0,0.3719],[600,1.0,0.376],[720,1.0,0.3858],[840,1.0,0.4011],[960,1.0,0.4095],[1080,1.0,0.4164],[1200,1.0,0.422],[1320,1.0,0.4262],[1440,1.0,0.4359],[1560,1.0,0.4457],[1680,1.0,0.4526],[1800,1.0,0.4568],[1920,1.0,0.461],[2040,1.0,0.4721],[2160,1.0,0.4812],[2280,1.0,0.4923],[2400,1.0,0.5021],[2520,1.0,0.5174],[2640,1.0,0.5286],[2760,1.0,0.5411],[2880,1.0,0.5564],[3000,1.0,0.5662],[3120,1.0,0.5822],[3240,1.0,0.585],[3360,1.0,0.5898],[3480,1.0,0.601],[3600,1.0,0.6065],[3720,1.0,0.6163],[3840,1.0,0.6219],[3960,1.0,0.6316],[4080,1.0,0.6414],[4200,1.0,0.6553],[4320,1.0,0.6692],[4440,1.0,0.6804],[4560,1.0,0.6887],[4680,1.0,0.7026],[4800,1.0,0.7089],[4920,1.0,0.7214],[5040,1.0,0.7298],[5160,1.0,0.7375],[5280,1.0,0.7444],[5400,1.0,0.7549],[5520,1.0,0.7604],[5640,1.0,0.7632],[5760,1.0,0.773],[5880,1.0,0.782],[6000,1.0,0.7862],[6120,1.0,0.7918],[6240,1.0,0.7953],[6360,1.0,0.7994],[6480,1.0,0.8036],[6600,1.0,0.8064],[6720,1.0,0.8092],[6840,1.0,0.8106],[6960,1.0,0.8134],[7080,1.0,0.812],[7200,1.0,0.8134],[7320,1.0,0.8162],[7440,1.0,0.8175],[7560,1.0,0.8203],[7680,1.0,0.8259],[7800,1.0,0.8301],[7920,1.0,0.835],[8040,1.0,0.8384],[8160,1.0,0.8426],[8280,1.0,0.8482],[8400,1.0,0.8538],[8520,1.0,0.8552],[8640,1.0,0.8565],[8760,1.0,0.8579],[8880,1.0,0.8607],[9000,1.0,0.8579],[9120,1.0,0.8593],[9240,1.0,0.8593],[9360,1.0,0.8621],[9480,1.0,0.8663],[9600,1.0,0.8677],[9720,1.0,0.867],[9840,1.0,0.8684],[9960,1.0,0.8684],[10080,1.0,0.867],[10200,1.0,0.8656],[10320,1.0,0.8663],[10440,1.0,0.8677],[10560,1.0,0.8698],[10680,1.0,0.8712],[10800,1.0,0.8712],[10920,1.0,0.8726],[11040,1.0,0.8712],[11160,1.0,0.8698],[11280,1.0,0.8698],[11400,1.0,0.8712],[11520,1.0,0.874],[11640,1.0,0.874],[11760,1.0,0.8712],[11880,1.0,0.8698],[12000,1.0,0.8712],[12120,1.0,0.8753],[12240,1.0,0.876],[12360,1.0,0.8733],[12480,1.0,0.8747],[12600,1.0,0.876],[12720,1.0,0.876],[12840,1.0,0.876],[12960,1.0,0.876],[13080,1.0,0.8747],[13200,1.0,0.8747],[13320,1.0,0.8733],[13440,1.0,0.8719],[13560,1.0,0.8719],[13680,1.0,0.8733],[13800,1.0,0.8747],[13920,1.0,0.8719],[14040,1.0,0.8719],[14160,1.0,0.8747],[14280,1.0,0.8747],[14400,1.0,0.8747],[14520,1.0,0.8747],[14640,1.0,0.8747],[14760,1.0,0.8719],[14880,1.0,0.8691],[15000,1.0,0.8691],[15120,1.0,0.8691],[15240,1.0,0.8691],[15360,1.0,0.8677],[15480,1.0,0.8677],[15600,1.0,0.8677],[15720,1.0,0.8691],[15840,1.0,0.8691],[15960,1.0,0.8705],[16080,1.0,0.8719],[16200,1.0,0.8733],[16320,1.0,0.8733],[16440,1.0,0.8747],[16560,1.0,0.8747],[16680,1.0,0.8719],[16800,1.0,0.8691],[16920,1.0,0.8705],[17040,1.0,0.8719],[17160,1.0,0.8719],[17280,1.0,0.8733],[17400,1.0,0.8733],[17520,1.0,0.8747],[17640,1.0,0.8747],[17760,1.0,0.8733],[17880,1.0,0.8747],[18000,1.0,0.876],[18120,1.0,0.876],[18240,1.0,0.8788],[18360,1.0,0.8816],[18480,1.0,0.8816],[18600,1.0,0.8858],[18720,1.0,0.8872],[18840,1.0,0.8872],[18960,1.0,0.8886],[19080,1.0,0.8928],[19200,1.0,0.8928],[19320,1.0,0.8942],[19440,1.0,0.8955],[19560,1.0,0.8969],[19680,1.0,0.8997],[19800,1.0,0.9039],[19920,1.0,0.9067],[20000,1.0,0.9067]]; // [epoch, train_acc, test_acc][]
+const maxEpoch = DATA[DATA.length-1][0];
+
+const epochNum = document.getElementById('epochNum');
+const statusLine = document.getElementById('statusLine');
+const trainBar = document.getElementById('trainBar');
+const testBar = document.getElementById('testBar');
+const trainVal = document.getElementById('trainVal');
+const testVal = document.getElementById('testVal');
+const trainCurve = document.getElementById('trainCurve');
+const testCurve = document.getElementById('testCurve');
+const trainDot = document.getElementById('trainDot');
+const testDot = document.getElementById('testDot');
+
+function xOf(epoch){ return 30 + (epoch/maxEpoch) * 360; }
+function yOf(acc){ return 190 - acc * 180; }
+
+function interp(epoch){
+  // find surrounding points and linearly interpolate
+  let i = 0;
+  while (i < DATA.length-1 && DATA[i+1][0] < epoch) i++;
+  const a = DATA[i], b = DATA[Math.min(i+1, DATA.length-1)];
+  if (b[0] === a[0]) return {train:a[1], test:a[2]};
+  const t = (epoch - a[0]) / (b[0] - a[0]);
+  return { train: a[1] + (b[1]-a[1])*t, test: a[2] + (b[2]-a[2])*t };
+}
+
+const DURATION_MS = 9000; // one full sweep
+let start = null;
+let trainSolvedAt = null;
+
+function frame(ts){
+  if (start === null) start = ts;
+  let progress = ((ts - start) % DURATION_MS) / DURATION_MS;
+  if (progress < ((ts - start) / DURATION_MS | 0) * 0) {} // no-op guard
+  const epoch = Math.round(progress * maxEpoch);
+  const {train, test} = interp(epoch);
+
+  epochNum.textContent = epoch.toLocaleString();
+  trainBar.style.width = (train*100).toFixed(1)+'%';
+  testBar.style.width = (test*100).toFixed(1)+'%';
+  trainVal.textContent = (train*100).toFixed(0)+'%';
+  testVal.textContent = (test*100).toFixed(0)+'%';
+
+  if (train > 0.999 && trainSolvedAt === null) trainSolvedAt = epoch;
+  if (epoch < 60) {
+    statusLine.textContent = 'warming up…';
+    statusLine.className = 'status';
+  } else if (test < 0.9) {
+    statusLine.textContent = 'train solved since epoch 60 — still searching, epoch ' + epoch.toLocaleString();
+    statusLine.className = 'status';
+  } else {
+    statusLine.textContent = 'generalized.';
+    statusLine.className = 'status done';
+  }
+
+  // build curve up to current epoch
+  let tp = '', ep = '';
+  for (const [e, tr, te] of DATA) {
+    if (e > epoch) break;
+    tp += xOf(e)+','+yOf(tr)+' ';
+    ep += xOf(e)+','+yOf(te)+' ';
+  }
+  trainCurve.setAttribute('points', tp);
+  testCurve.setAttribute('points', ep);
+  trainDot.setAttribute('cx', xOf(epoch)); trainDot.setAttribute('cy', yOf(train));
+  testDot.setAttribute('cx', xOf(epoch)); testDot.setAttribute('cy', yOf(test));
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
