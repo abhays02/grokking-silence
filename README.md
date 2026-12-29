@@ -1,3 +1,8 @@
+<!-- flight-log-visuals:start -->
+<p align="center"><img src="docs/flight-log/flight-log-motion.gif" width="720" alt="Grokking Silence — Flight-Log project identity" /></p>
+<p align="center"><img src="docs/flight-log/flight-log-workflow.gif" width="720" alt="Documented workflow: Train → Measure → Replay" /></p>
+<!-- flight-log-visuals:end -->
+
 # grokking-silence
 
 A neural network memorizes its training set in 60 epochs, then keeps training
